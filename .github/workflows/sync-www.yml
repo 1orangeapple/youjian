@@ -1,0 +1,21 @@
+name: sync-www
+on:
+  push:
+    paths:
+      - .github/workflows/sync-www.yml
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: pull zip and push
+        run: |
+          curl -L -o /tmp/www.zip "https://aka.doubaocdn.com/s/9UdngxLvRn"
+          unzip -o /tmp/www.zip -d .
+          git config user.name "sync-bot"
+          git config user.email "sync@youjian.local"
+          git add -A
+          git commit -m "sync www with js/accounts.js" || echo "no changes"
+          git push origin HEAD:main
