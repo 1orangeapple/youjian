@@ -113,7 +113,7 @@
       '<div class="grow"><h1 id="ch-title">交易群</h1><div class="sub" id="ch-sub">正在载入…</div></div>' +
       '<button class="icon-btn" id="ch-members">' + icon('users', 19) + '</button></header>' +
       '<div id="ch-info"></div><div class="chat-body" id="chat-body"></div>' +
-      '<div id="ch-tools"></div><div class="chat-input" id="ch-input"></div></div>';
+      '<div id="ch-quick"></div><div id="ch-tools"></div><div class="chat-input" id="ch-input"></div></div>';
   });
 
   var chatCtx = null;
@@ -138,10 +138,19 @@
 
       renderInfo(conv);
       renderTools();
+      renderQuick();
       renderInput();
 
       var msgs = await api.getMessages(id);
       paintMessages(msgs);
+
+      var bodyEl = YJ.$('#chat-body');
+      if (bodyEl) {
+        bodyEl.onclick = function (e) {
+          var im = e.target.closest('[data-img]');
+          if (im) viewImage(im.dataset.img);
+        };
+      }
 
       var off = api.subscribeMessages(id, function (p) {
         if (p.eventType === 'INSERT' && p.new) {
@@ -242,10 +251,63 @@
     paintMessages(msgs);
   }
 
+  /* ---------- 催办 ---------- */
+  function memberName(role) {
+    var c = chatCtx;
+    if (!c) return '';
+    for (var i = 0; i < c.members.length; i++) {
+      if (c.members[i].member_role === role && c.members[i].profile) return c.members[i].profile.username;
+    }
+    return role === 'buyer' ? '买家' : role === 'seller' ? '卖家' : '客服';
+  }
+
+  function renderQuick() {
+    var host = YJ.$('#ch-quick');
+    if (!host) return;
+    var c = chatCtx;
+    if (!c) { host.innerHTML = ''; return; }
+    var items = [];
+    if (c.isSupport || c.role === 'support') {
+      items = [{ r: 'buyer', t: '催买家' }, { r: 'seller', t: '催卖家' }];
+    } else if (c.role === 'seller') {
+      items = [{ r: 'buyer', t: '催买家' }, { r: 'support', t: '催客服' }];
+    } else {
+      items = [{ r: 'seller', t: '催卖家' }, { r: 'support', t: '催客服' }];
+    }
+    host.innerHTML = '<div class="quick-row">' +
+      items.map(function (x) {
+        return '<button data-ping="' + x.r + '">' + icon('bell', 13) + x.t + '</button>';
+      }).join('') + '</div>';
+    host.onclick = async function (e) {
+      var b = e.target.closest('[data-ping]');
+      if (!b) return;
+      var name = memberName(b.dataset.ping);
+      b.disabled = true;
+      try {
+        await api.sendMessage(c.conv.id, '@' + name + ' 我有急事需处理', 'text');
+        YJ.toast('已提醒' + name, 'ok');
+      } catch (err) {
+        YJ.toast(api.errMsg(err), 'err');
+      }
+      b.disabled = false;
+    };
+  }
+
+  /* ---------- 图片查看 ---------- */
+  function viewImage(src) {
+    var box = document.createElement('div');
+    box.className = 'img-viewer';
+    box.innerHTML = '<img src="' + esc(src) + '">';
+    box.onclick = function () { box.remove(); };
+    document.body.appendChild(box);
+  }
+  YJ.viewImage = viewImage;
+
   function renderInput() {
     var host = YJ.$('#ch-input');
     if (!host) return;
-    host.innerHTML = '<textarea id="ch-text" rows="1" placeholder="输入消息…"></textarea>' +
+    host.innerHTML = '<button class="img-btn" id="ch-img">' + icon('camera', 19) + '</button>' +
+      '<textarea id="ch-text" rows="1" placeholder="输入消息…"></textarea>' +
       '<button class="send" id="ch-send">' + icon('send', 19) + '</button>';
     var ta = YJ.$('#ch-text');
     ta.addEventListener('input', function () {
@@ -256,6 +318,30 @@
     ta.addEventListener('keydown', function (e) {
       if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); }
     });
+
+    var picker = document.createElement('input');
+    picker.type = 'file';
+    picker.accept = 'image/*';
+    picker.style.display = 'none';
+    document.body.appendChild(picker);
+    YJ.onRouteMount(function () { picker.remove(); });
+
+    YJ.$('#ch-img').onclick = function () { picker.click(); };
+    picker.onchange = async function () {
+      var f = picker.files && picker.files[0];
+      picker.value = '';
+      if (!f) return;
+      try {
+        YJ.toast('图片上传中…');
+        var blob = await YJ.imageToBlob(f, 1500, 0.86);
+        blob.name = 'chat-' + Date.now() + '.jpg';
+        var urls = await api.uploadImages([blob]);
+        await api.sendMessage(chatCtx.conv.id, urls[0], 'image');
+      } catch (err) {
+        YJ.toast(api.errMsg(err), 'err');
+      }
+    };
+
     async function send() {
       var v = ta.value.trim();
       if (!v) return;
@@ -288,9 +374,10 @@
       return credentialCard(m);
     }
     if (m.type === 'image') {
-      return '<div class="msg' + (mine ? ' mine' : '') + '"><div class="bubble-wrap">' +
-        '<div class="who">' + esc(m.sender_name) + ' ' + ui.roleTag(m.sender_role) + '</div>' +
-        '<img src="' + esc(m.content) + '" style="border-radius:14px;max-width:200px"></div></div>';
+      return '<div class="msg' + (mine ? ' mine' : '') + '">' +
+        (mine ? '' : '<div class="ava sm">' + (m.sender_role === 'support' ? '🛡️' : m.sender_role === 'seller' ? '💼' : '🎮') + '</div>') +
+        '<div class="bubble-wrap"><div class="who">' + esc(m.sender_name) + ' ' + ui.roleTag(m.sender_role) + '</div>' +
+        '<div class="bubble image"><img data-img="' + esc(m.content) + '" src="' + esc(m.content) + '" loading="lazy" alt="图片"></div></div></div>';
     }
     return '<div class="msg' + (mine ? ' mine' : '') + '">' +
       (mine ? '' : '<div class="ava sm">' + (m.sender_role === 'support' ? '🛡️' : m.sender_role === 'seller' ? '💼' : '🎮') + '</div>') +

@@ -63,6 +63,7 @@
         '<span class="arrow">›</span></button></div>' : '') +
 
       '<div class="menu mt16">' +
+      item('users', '切换账号', '#', 'YJ.accounts.open()', YJ.accounts.list().length > 1 ? (YJ.accounts.list().length + ' 个') : '') +
       item('grid', '我的发布', '/mygoods') +
       item('wallet', '我的订单', '/chats') +
       item('chat', '交易群', '/chats') +
@@ -88,44 +89,90 @@
     };
   }
 
-  function item(ic, label, path) {
-    return '<button class="menu-item" onclick="YJ.go(\'' + path + '\')">' +
+  function item(ic, label, path, action, extra) {
+    var click = action || ("YJ.go('" + path + "')");
+    return '<button class="menu-item" onclick="' + click + '">' +
       '<span class="mi">' + icon(ic, 17) + '</span>' +
       '<span class="grow" style="font-size:14px">' + label + '</span>' +
+      (extra ? '<span class="tiny dim" style="margin-right:6px">' + extra + '</span>' : '') +
       '<span class="arrow">›</span></button>';
   }
 
   function editProfile() {
     var p = YJ.state.profile;
     var avatars = ['🦊', '🐯', '🐼', '🦉', '🐺', '🐲', '🦅', '🐳', '🦁', '🐨', '🦄', '🐧'];
+    var chosen = p.avatar;
+    function avaHtml(a) {
+      return (a && a.length > 3)
+        ? '<img src="' + esc(a) + '" style="width:100%;height:100%;object-fit:cover">'
+        : esc(a || '🦊');
+    }
     YJ.sheet({
       title: '编辑资料',
-      content: '<div class="field"><label>昵称</label><input class="input" id="ep-name" maxlength="14" value="' + esc(p.username) + '"></div>' +
-        '<div class="field"><label>头像</label><div class="rail" id="ep-ava">' +
+      content: '<div class="field"><label>头像</label>' +
+        '<div class="row" style="gap:14px;margin-bottom:12px">' +
+        '<div class="ava lg" id="ep-preview">' + avaHtml(chosen) + '</div>' +
+        '<div class="col" style="gap:8px">' +
+        '<button class="btn ghost sm" id="ep-upload">' + icon('camera', 15) + ' 上传图片</button>' +
+        '<span class="tiny dim">支持 JPG/PNG，会自动裁剪为方形</span>' +
+        '</div></div>' +
+        '<div class="rail" id="ep-ava">' +
         avatars.map(function (a) {
           return '<button data-a="' + a + '" style="width:44px;height:44px;border-radius:14px;font-size:22px;flex:0 0 auto;' +
             'border:1px solid ' + (a === p.avatar ? 'rgba(124,92,255,.8)' : 'var(--line)') + ';background:var(--surface)">' + a + '</button>';
         }).join('') + '</div></div>' +
+        '<div class="field"><label>昵称</label><input class="input" id="ep-name" maxlength="14" value="' + esc(p.username) + '"></div>' +
         '<div class="field"><label>个性签名</label><input class="input" id="ep-bio" maxlength="30" value="' + esc(p.bio || '') + '" placeholder="一句话介绍自己"></div>' +
         '<div class="err" id="ep-err"></div>' +
         '<button class="btn block mt16" id="ep-ok">保存</button>',
       onMount: function (el) {
-        var chosen = p.avatar;
+        var preview = el.querySelector('#ep-preview');
         el.querySelector('#ep-ava').onclick = function (e) {
           var b = e.target.closest('[data-a]'); if (!b) return;
           chosen = b.dataset.a;
+          preview.innerHTML = avaHtml(chosen);
           YJ.$$('[data-a]', el).forEach(function (x) { x.style.borderColor = 'var(--line)'; });
           b.style.borderColor = 'rgba(124,92,255,.8)';
         };
+
+        var picker = document.createElement('input');
+        picker.type = 'file';
+        picker.accept = 'image/*';
+        picker.style.display = 'none';
+        document.body.appendChild(picker);
+        el.querySelector('#ep-upload').onclick = function () { picker.click(); };
+        picker.onchange = async function () {
+          var f = picker.files && picker.files[0];
+          picker.value = '';
+          if (!f) return;
+          var btn = el.querySelector('#ep-upload');
+          btn.disabled = true; btn.textContent = '上传中…';
+          try {
+            var blob = await YJ.imageToBlob(f, 320, 0.9);
+            blob.name = 'avatar-' + Date.now() + '.jpg';
+            var urls = await YJ.api.uploadImages([blob]);
+            chosen = urls[0];
+            preview.innerHTML = avaHtml(chosen);
+            YJ.$$('[data-a]', el).forEach(function (x) { x.style.borderColor = 'var(--line)'; });
+            btn.textContent = '已上传';
+          } catch (err) {
+            btn.textContent = '上传失败';
+            el.querySelector('#ep-err').textContent = YJ.api.errMsg(err);
+          }
+          btn.disabled = false;
+          picker.remove();
+        };
+
         el.querySelector('#ep-ok').onclick = async function () {
           var name = el.querySelector('#ep-name').value.trim();
           if (name.length < 2) { el.querySelector('#ep-err').textContent = '昵称至少 2 个字'; return; }
           this.disabled = true; this.textContent = '保存中…';
           try {
-            await api.updateProfile({ username: name, avatar: chosen, bio: el.querySelector('#ep-bio').value.trim() });
+            await YJ.api.updateProfile({ username: name, avatar: chosen, bio: el.querySelector('#ep-bio').value.trim() });
+            YJ.accounts.save(YJ.state.session, YJ.state.profile);
             YJ.closeModal(); YJ.toast('已保存', 'ok'); loadMe();
           } catch (e) {
-            el.querySelector('#ep-err').textContent = api.errMsg(e);
+            el.querySelector('#ep-err').textContent = YJ.api.errMsg(e);
             this.disabled = false; this.textContent = '保存';
           }
         };

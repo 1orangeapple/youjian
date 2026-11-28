@@ -33,6 +33,7 @@
       YJ.state.session = s.data.session || null;
       if (YJ.state.session) {
         await YJ.api.loadProfile().catch(function () { });
+        if (YJ.state.profile) YJ.accounts.save(YJ.state.session, YJ.state.profile);
       }
     } catch (e) { }
 
@@ -42,6 +43,7 @@
       YJ.state.session = session;
       if (session) {
         await YJ.api.loadProfile().catch(function () { });
+        if (YJ.state.profile) YJ.accounts.save(session, YJ.state.profile);
       } else {
         YJ.state.profile = null;
       }

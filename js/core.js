@@ -343,4 +343,34 @@
   YJ.CFG = CFG;
   YJ.parseHash = parseHash;
 
+  /* ---------------- 图片压缩 ---------------- */
+  function imageToBlob(file, maxSize, quality) {
+    maxSize = maxSize || 1400;
+    quality = quality || 0.86;
+    return new Promise(function (resolve) {
+      var url = URL.createObjectURL(file);
+      var img = new Image();
+      img.onload = function () {
+        var w = img.width, h = img.height;
+        var scale = Math.min(1, maxSize / Math.max(w, h));
+        var cw = Math.round(w * scale), chh = Math.round(h * scale);
+        var cv = document.createElement('canvas');
+        cv.width = cw; cv.height = chh;
+        var ctx = cv.getContext('2d');
+        ctx.fillStyle = '#0B0E1A';
+        ctx.fillRect(0, 0, cw, chh);
+        ctx.drawImage(img, 0, 0, cw, chh);
+        URL.revokeObjectURL(url);
+        cv.toBlob(function (blob) {
+          if (!blob) { resolve(file); return; }
+          blob.name = (file.name || 'image') + '.jpg';
+          resolve(blob);
+        }, 'image/jpeg', quality);
+      };
+      img.onerror = function () { URL.revokeObjectURL(url); resolve(file); };
+      img.src = url;
+    });
+  }
+  YJ.imageToBlob = imageToBlob;
+
 })(window);

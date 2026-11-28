@@ -71,7 +71,10 @@
       ]);
       var a = root.querySelector('#st-on'), s = root.querySelector('#st-sold');
       if (a) a.textContent = (stats[0].count || 0);
-      if (s) s.textContent = (stats[1].count || 0);
+      if (s) {
+        var base = (YJ.CFG.STATS_BASE && YJ.CFG.STATS_BASE.sold) || 0;
+        s.textContent = YJ.num((stats[1].count || 0) + base);
+      }
     } catch (e) { }
 
     try {

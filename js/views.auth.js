@@ -25,11 +25,21 @@
   function authView(mode) {
     var isLogin = mode === 'login';
     var html = authShell(
-      '<div class="seg"><button data-tab="login" class="' + (isLogin ? 'on' : '') + '">登录</button>' +
+      (isLogin ? '<div id="auth-quick"></div>' : '') +
+      '<div class="seg" style="margin-top:' + (isLogin ? '16px' : '0') + '"><button data-tab="login" class="' + (isLogin ? 'on' : '') + '">登录</button>' +
       '<button data-tab="register" class="' + (!isLogin ? 'on' : '') + '">创建账号</button></div>' +
       '<div id="auth-form"></div>'
     );
-    setTimeout(function () { paintForm(mode); }, 0);
+    setTimeout(function () {
+      paintForm(mode);
+      if (isLogin) {
+        var q = YJ.$('#auth-quick');
+        if (q) {
+          q.innerHTML = YJ.accounts.quickBar();
+          YJ.accounts.bindQuick(q);
+        }
+      }
+    }, 0);
     return html;
   }
 
