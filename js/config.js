@@ -4,9 +4,9 @@
    ============================================================ */
 window.YJ_CONFIG = {
   // 例：https://abcdefghijklm.supabase.co
-  SUPABASE_URL: 'https://dvtxudwcyhllbhoxnhfy.supabase.co',
+  SUPABASE_URL: 'https://ybutdzzsucdhjaertsoz.supabase.co',
   // Supabase → Project Settings → API → anon public
-  SUPABASE_ANON_KEY: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImR2dHh1ZHdjeWhsbGJob3huaGZ5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU4Mzc3NDYsImV4cCI6MjExMTQxMzc0Nn0.Fd8Ze1uJqv4or3Q_Oe8bCDMw02u-aeIOEMOVmW20nPk',
+  SUPABASE_ANON_KEY: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlidXRkenpzdWNkaGphZXJ0c296Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU4NTYxMjQsImV4cCI6MjExMTQzMjEyNH0.p6E3PUOCj0Td-dFJ5MDXCpbt1jXpQ1g3wSQp5aIs1Qk',
 
   SITE_NAME: '游鉴',
   SLOGAN: '游戏账号交易 · 官方客服全程陪同',
