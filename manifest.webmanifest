@@ -1,0 +1,17 @@
+{
+  "name": "游鉴 · 游戏账号交易",
+  "short_name": "游鉴",
+  "description": "游戏账号交易担保平台，官方客服全程陪同换绑",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#070911",
+  "theme_color": "#070911",
+  "lang": "zh-CN",
+  "icons": [
+    { "src": "assets/img/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "assets/img/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "assets/img/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
